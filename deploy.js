@@ -2,56 +2,34 @@ require('dotenv').config();
 
 const {
   REST,
-  Routes,
-  SlashCommandBuilder,
-  ChannelType
+  Routes
 } = require('discord.js');
 
-const commands = [
-  new SlashCommandBuilder()
-    .setName('test')
-    .setDescription('command for test'),
-    
-  new SlashCommandBuilder()
-    .setName('channel')
-    .setDescription('channel for greetings')
-    .addChannelOption(option =>
-      option
-        .setName('channel')
-        .setDescription('channel')
-        .addChannelTypes(ChannelType.GuildText)
-        .setRequired(true)
-    ),
+const fs = require('node:fs');
+const path = require("node:path");
 
-  new SlashCommandBuilder()
-    .setName('language')
-    .setDescription('language for greetings')
-    .addStringOption(option =>
-      option
-        .setName('language')
-        .setDescription('ru or en language')
-        .setRequired(true)
-        .addChoices(
-          { name: 'Ru', value: 'ru' },
-          { name: 'En', value: 'en' }
-        )
-    ),
-]
+const commands = [];
+const commandsPath = path.join(__dirname, 'commands');
+const commandFiles = fs.readdirSync(commandsPath).filter(f => f.endsWith('.js'));
+
+for (const file of commandFiles) {
+  const command = require(path.join(commandsPath, file));
+  commands.push(command.data.toJSON());
+}
+
 
 const rest = new REST({ version: '10' })
   .setToken(process.env.DISCORD_TOKEN);
 
-async function main() {
+(async () => {
   try {
     await rest.put(
-      Routes.applicationCommands(
-        process.env.APP_ID
-      ),
-      { body: commands.map(command => command.toJSON() )}
-    );
+    Routes.applicationsCommands(
+      process.env.DISCORD_TOKEN
+    ),
+    { body: commands }
+  );
   } catch (error) {
     console.error(error)
   }
-}
-
-main();
+})();

@@ -2,26 +2,33 @@ require('dotenv').config();
 
 const {
   Client,
+  Collection,
   GatewayIntentBits
 } = require('discord.js');
 
-const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds
-  ]
-});
+const fs = require('node:fs');
+const path = require('node:path');
 
-const testCommand = require('./commands/test');
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+client.commands = new Collection();
 
-client.once('clientReady', () => {
-  console.log('palka bot started')
-});
+const commandsPath = path.join(__dirname, 'commands');
+for (const file of fs.readdirSync(commandsPath).filter(f => f.endsWith('.js'))) {
+  const command = require(path.join(commandsPath, file));
+
+  client.commands.set(command.data.name, command);
+}
 
 client.on('interactionCreate', async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  if (interaction.commandName === testCommand.data.name) {
-    await testCommand.execute(interaction);
+  const command = client.commands.get(interaction.commandName);
+  if (!command) return;
+
+  try {
+    await command.execute(interaction);
+  } catch (error) {
+    console.log(error)
   }
 });
 
